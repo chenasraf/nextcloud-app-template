@@ -142,3 +142,9 @@ if [ -d ".github/workflows.template" ]; then
   git mv .github/workflows.template/* .github/workflows/ 2>/dev/null || mv .github/workflows.template/* .github/workflows/
   rmdir .github/workflows.template 2>/dev/null || true
 fi
+
+if [ -d "ISSUE_TEMPLATE" ]; then
+  echo "Moving ISSUE_TEMPLATE to .github/ISSUE_TEMPLATE"
+  mkdir -p .github
+  git mv ISSUE_TEMPLATE .github/ISSUE_TEMPLATE 2>/dev/null || mv ISSUE_TEMPLATE .github/ISSUE_TEMPLATE
+fi
