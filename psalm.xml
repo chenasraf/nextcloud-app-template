@@ -5,16 +5,70 @@
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns="https://getpsalm.org/schema/config"
     xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
-    findUnusedBaselineEntry="true"
     findUnusedCode="true"
+    findUnusedBaselineEntry="true"
+    findUnusedIssueHandlerSuppression="false"
 >
+    <!--
+        The app is analysed against every supported server version, so a
+        suppression that matches nothing under one set of OCP stubs is still
+        carrying its weight under another.
+    -->
     <projectFiles>
         <directory name="lib" />
         <ignoreFiles>
             <directory name="vendor" />
         </ignoreFiles>
     </projectFiles>
+    <stubs>
+        <file name="tests/stubs/oc.phpstub" />
+    </stubs>
 	<extraFiles>
 		<directory name="vendor"/>
 	</extraFiles>
+
+    <issueHandlers>
+        <!--
+            Psalm believes OCP's docblocks, and several of them describe a
+            stricter type than the implementation returns. The casts and guards
+            it calls redundant are what keep those cases from crashing:
+
+              - `Entity` declares `@method int getId()` while `$id` is null
+                until the row is inserted, so `(int)$entity->getId()` is doing
+                real work on unsaved entities.
+              - `IRequest::getUploadedFile()` is declared `@return array` but
+                returns null when the key is absent, so the null check stands.
+        -->
+        <RedundantCastGivenDocblockType errorLevel="suppress" />
+        <RedundantConditionGivenDocblockType errorLevel="suppress" />
+        <DocblockTypeContradiction errorLevel="suppress" />
+
+        <!--
+            Nothing in a Nextcloud app is wired up by a call psalm can see.
+            Classes are named in appinfo/info.xml, reached through route
+            attributes, or built by the DI container; entity properties are read
+            and written through `Entity::__call`, and `Entity::$id` is populated
+            by the mapper rather than a constructor. Controller actions must also
+            declare every route and request parameter in their signature, whether
+            the body reads them or the OpenAPI spec does.
+        -->
+        <UnusedClass errorLevel="suppress" />
+        <PossiblyUnusedMethod errorLevel="suppress" />
+        <PossiblyUnusedProperty errorLevel="suppress" />
+        <PossiblyUnusedReturnValue errorLevel="suppress" />
+        <PossiblyUnusedParam errorLevel="suppress" />
+        <UnusedParam errorLevel="suppress" />
+        <PropertyNotSetInConstructor errorLevel="suppress" />
+
+        <!--
+            Services, controllers and entities are mocked in the test suite, and
+            PHPUnit cannot double a final class.
+        -->
+        <ClassMustBeFinal errorLevel="suppress" />
+
+        <!--
+            `#[\Override]` landed in PHP 8.3; the app runs on 8.2 as well.
+        -->
+        <MissingOverrideAttribute errorLevel="suppress" />
+    </issueHandlers>
 </psalm>
