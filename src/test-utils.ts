@@ -14,7 +14,9 @@
  * Mock implementation for @nextcloud/l10n.
  *
  * - `t()` returns the text as-is, with variable substitution for {key} patterns
- * - `n()` returns singular or plural based on count
+ * - `n()` returns singular or plural based on count, with `%n` and {key} substitution
+ * - Locale helpers return fixed English values, so components that format
+ *   dates (e.g. NcDateTimePicker) render deterministically
  *
  * @example
  * vi.mock('@nextcloud/l10n', () => nextcloudL10nMock)
@@ -29,9 +31,25 @@ export const nextcloudL10nMock = {
     }
     return text
   },
-  n: (_app: string, singular: string, plural: string, count: number) => {
-    return count === 1 ? singular : plural
+  n: (
+    _app: string,
+    singular: string,
+    plural: string,
+    count: number,
+    vars?: Record<string, unknown>,
+  ) => {
+    const text = (count === 1 ? singular : plural).replace('%n', String(count))
+    return Object.entries(vars ?? {}).reduce(
+      (acc, [key, value]) => acc.replace(`{${key}}`, String(value)),
+      text,
+    )
   },
+  getFirstDay: () => 1, // Monday
+  getDayNamesShort: () => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  getDayNames: () => ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  getDayNamesMin: () => ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+  getCanonicalLocale: () => 'en',
+  getLanguage: () => 'en',
 }
 
 /**
