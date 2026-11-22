@@ -44,7 +44,7 @@ final class ApiController extends OCSController {
 		$lastAt = $this->config->getValueString(AppInfo\Application::APP_ID, 'last_hello_at', '');
 		$at = $lastAt !== '' ? $lastAt : null;
 
-		$message = (string)$this->l10n->t('👋 Hello from server!');
+		$message = $this->l10n->t('👋 Hello from server!');
 
 		return new DataResponse([
 			'message' => $message,
@@ -78,18 +78,18 @@ final class ApiController extends OCSController {
 		$counter = isset($data['counter']) && is_int($data['counter']) ? $data['counter'] : 0;
 
 		// Build a friendly message (localized)
-		$who = $name !== '' ? $name : (string)$this->l10n->t('there');
-		$message = (string)$this->l10n->t('Hello, %s!', [$who]);
+		$who = $name !== '' ? $name : $this->l10n->t('there');
+		$message = $this->l10n->t('Hello, %s!', [$who]);
 
 		// Optionally include a tiny summary (kept simple for the example)
 		if ($theme !== null) {
-			$message .= ' ' . (string)$this->l10n->t('Theme: %s.', [$theme]);
+			$message .= ' ' . $this->l10n->t('Theme: %s.', [$theme]);
 		}
 		if (!empty($items)) {
-			$message .= ' ' . (string)$this->l10n->t('Items: %d.', [count($items)]);
+			$message .= ' ' . $this->l10n->t('Items: %d.', [count($items)]);
 		}
 		if ($counter !== 0) {
-			$message .= ' ' . (string)$this->l10n->t('Counter: %d.', [$counter]);
+			$message .= ' ' . $this->l10n->t('Counter: %d.', [$counter]);
 		}
 
 		// Stamp "now" and persist as the last hello time
