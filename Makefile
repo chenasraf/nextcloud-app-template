@@ -151,6 +151,7 @@ source:
 		--exclude="**/.git/**/*" \
 		--exclude="build" \
 		--exclude="tests" \
+		--exclude="/scripts" \
 		--exclude="/src" \
 		--exclude="js/node_modules" \
 		--exclude="node_modules" \
@@ -201,6 +202,7 @@ appstore:
 		--exclude="protractor\.*" \
 		--exclude="/gen" \
 		--exclude="/.*" \
+		--exclude="/scripts" \
 		--exclude="/src" \
 		--exclude="rename-template.sh" \
 		--exclude="*.config.cjs" \
@@ -298,12 +300,31 @@ lint-appinfo: $(info_xsd)
 	@xmllint --noout --schema $(info_xsd) appinfo/info.xml
 	@echo "\x1b[32mappinfo/info.xml is valid.\x1b[0m"
 
+# lint-ocp:
+#   - Check every OCP symbol lib/ and tests/ use against appinfo's min-version
+#   - Psalm analyses one set of OCP stubs and `make test` runs against whichever
+#     server is checked out locally, so neither notices a symbol that arrived
+#     after the oldest supported server — only CI's oldest matrix leg does
+.PHONY: lint-ocp
+lint-ocp:
+	@echo "\x1b[33mChecking OCP symbols against the supported server range...\x1b[0m"
+	@php scripts/check-ocp-compat.php
+
 # lint:
 #   - Lint JS via pnpm and PHP via composer script "lint"
 .PHONY: lint
-lint:
+lint: lint-ocp
 	pnpm lint
 	$(composer_bin) run lint
+
+# psalm:
+#   - Static analysis over lib/
+#   - Keeps Psalm's cache (in the system temp dir) so repeat runs only re-analyse
+#     what changed. CI runs the composer script instead, which starts cold.
+.PHONY: psalm
+psalm:
+	@echo "\x1b[33mRunning static analysis...\x1b[0m"
+	@$(CURDIR)/vendor/bin/psalm --threads=1 --monochrome
 
 # php-cs-fixer:
 #   - Fix staged PHP files with PHP-CS-Fixer shim (checks syntax first)
@@ -352,12 +373,12 @@ update-deps:
 		exit 1; \
 	fi
 	@$(MAKE) update-pnpm-deps update-composer-deps
+	git add package.json pnpm-lock.yaml composer.lock vendor-bin/*/composer.lock
+	git commit -m "chore(deps): update dependencies"
 	@echo "\x1b[36mAll dependencies updated.\x1b[0m"
 	@echo "\x1b[36mPush changes? [Y/n]\x1b[0m"
 	@read ans; \
 		if [ "$$ans" != "n" ] && [ "$$ans" != "N" ]; then \
-			git add package.json pnpm-lock.yaml composer.lock vendor-bin/*/composer.lock; \
-			git commit -m "chore(deps): update dependencies"; \
 			git push; \
 		else \
 			echo "Changes not pushed."; \
